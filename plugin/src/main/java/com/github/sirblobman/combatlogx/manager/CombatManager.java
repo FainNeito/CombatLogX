@@ -20,6 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.plugin.PluginManager;
+import org.bukkit.potion.PotionEffectType;
 
 import com.github.sirblobman.api.language.LanguageManager;
 import com.github.sirblobman.api.language.replacer.ComponentReplacer;
@@ -45,6 +46,7 @@ import com.github.sirblobman.combatlogx.api.object.TagType;
 import com.github.sirblobman.combatlogx.api.object.TimerType;
 import com.github.sirblobman.combatlogx.api.object.UntagReason;
 import com.github.sirblobman.api.shaded.adventure.text.Component;
+import com.github.sirblobman.api.shaded.adventure.text.format.NamedTextColor;
 
 public final class CombatManager extends Manager implements ICombatManager {
     private final Map<UUID, TagInformation> combatMap;
@@ -331,6 +333,20 @@ public final class CombatManager extends Manager implements ICombatManager {
             return;
         }
 
+        ICombatLogX plugin = getCombatLogX();
+        LanguageManager languageManager = plugin.getLanguageManager();
+        if (tagReason == TagReason.ATTACKED && enemy instanceof Player) {
+            Player attacker = (Player) enemy;
+            if (!player.canSee(attacker) || isInvisible(attacker)) {
+                Component warning = Component.text("You are now in combat. Do not log out!", NamedTextColor.RED);
+                Component prefix = languageManager.getMessage(player, "prefix");
+                Component message = Component.empty().equals(prefix) ? warning
+                        : Component.text().append(prefix, Component.space(), warning).build();
+                languageManager.sendMessage(player, message);
+                return;
+            }
+        }
+
         Component enemyName = getEntityName(player, enemy);
         Component enemyType = getEntityType(player, enemy);
         String tagReasonString = tagReason.name().toLowerCase(Locale.US);
@@ -340,9 +356,15 @@ public final class CombatManager extends Manager implements ICombatManager {
         Replacer enemyTypeReplacer = new ComponentReplacer("{mob_type}", enemyType);
         String languagePath = ("tagged." + tagReasonString + "." + tagTypeString);
 
-        ICombatLogX plugin = getCombatLogX();
-        LanguageManager languageManager = plugin.getLanguageManager();
         languageManager.sendModifiableMessageWithPrefix(player, languagePath, enemyNameReplacer, enemyTypeReplacer);
+    }
+
+    private boolean isInvisible(@NotNull Player attacker) {
+        try {
+            return attacker.isInvisible();
+        } catch (NoSuchMethodError ignored) {
+            return attacker.hasPotionEffect(PotionEffectType.INVISIBILITY);
+        }
     }
 
     private double getServerTPS() {
