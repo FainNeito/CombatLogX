@@ -1,0 +1,6 @@
+name: EnthusiaSeatGuard
+version: '1.0.0'
+main: net.enthusia.seats.EnthusiaSeatGuard
+api-version: '1.21'
+depend: [CombatLogX, GSit]
+description: Prevent GSit seats and poses while combat tagged
